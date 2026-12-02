@@ -4,6 +4,7 @@ import com.sportiq.backend.entity.AppUser;
 import com.sportiq.backend.exception.DuplicateEmailException;
 import com.sportiq.backend.exception.EmailNotVerifiedException;
 import com.sportiq.backend.exception.InvalidCredentialsException;
+import com.sportiq.backend.exception.MailSendException;
 import com.sportiq.backend.exception.OtpException;
 import com.sportiq.backend.exception.ResourceNotFoundException;
 import com.sportiq.backend.repository.AppUserRepository;
@@ -15,6 +16,8 @@ import com.sportiq.backend.web.dto.RegisterResponse;
 import com.sportiq.backend.web.dto.ResendOtpResponse;
 import com.sportiq.backend.web.dto.UserResponse;
 import com.sportiq.backend.web.dto.VerifyEmailResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,8 @@ import java.time.Instant;
 
 @Service
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -47,8 +52,8 @@ public class AuthService {
         }
         AppUser user = new AppUser(email, passwordEncoder.encode(request.password()), request.fullName().trim());
         user = userRepository.save(user);
-        sendOtp(user);
-        return RegisterResponse.from(user);
+        String devOtp = sendOtp(user);
+        return RegisterResponse.from(user, devOtp);
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +96,7 @@ public class AuthService {
         AppUser user = userRepository.findByEmail(normalize(email))
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         if (user.isEmailVerified()) {
-            return new ResendOtpResponse("Email already verified. You can log in.");
+            return new ResendOtpResponse("Email already verified. You can log in.", null);
         }
         if (user.getOtpExpiresAt() != null
                 && otpService.resendCooldownSeconds() > 0) {
@@ -100,8 +105,11 @@ public class AuthService {
                 throw new OtpException("Too many requests. Try again in a moment.");
             }
         }
-        sendOtp(user);
-        return new ResendOtpResponse("A new verification code has been sent to your email.");
+        String devOtp = sendOtp(user);
+        String message = devOtp == null
+                ? "A new verification code has been sent to your email."
+                : "Email delivery is unavailable right now. Use the verification code shown below.";
+        return new ResendOtpResponse(message, devOtp);
     }
 
     @Transactional(readOnly = true)
@@ -110,11 +118,30 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found")));
     }
 
-    private void sendOtp(AppUser user) {
+    /**
+     * Persists a fresh OTP and attempts delivery. A failed email must never roll
+     * back account creation, so delivery errors are swallowed here. When
+     * {@code sportiq.otp.expose-code} is enabled (local demo), the raw code is
+     * returned so the client can finish verification without a working SMTP.
+     *
+     * @return the OTP to expose to the client, or {@code null} when it was emailed
+     */
+    private String sendOtp(AppUser user) {
         String otp = otpService.generate();
         user.setOtp(otpService.hash(otp), otpService.expiresAt());
         userRepository.save(user);
-        mailService.sendVerificationOtp(user, otp, otpService.ttlSeconds());
+        try {
+            mailService.sendVerificationOtp(user, otp, otpService.ttlSeconds());
+            return null;
+        } catch (MailSendException ex) {
+            if (otpService.exposeCode()) {
+                log.warn("Could not send verification email to {} ({}). Demo fallback OTP: {}",
+                        user.getEmail(), ex.getMessage(), otp);
+                return otp;
+            }
+            log.warn("Could not send verification email to {}: {}", user.getEmail(), ex.getMessage());
+            return null;
+        }
     }
 
     private static String normalize(String email) {

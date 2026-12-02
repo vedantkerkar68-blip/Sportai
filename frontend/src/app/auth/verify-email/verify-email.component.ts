@@ -16,6 +16,7 @@ export class VerifyEmailComponent {
   private readonly authService = inject(AuthService);
 
   readonly email = signal<string>(this.route.snapshot.queryParamMap.get('email') ?? '');
+  readonly devCode = signal<string | null>(this.route.snapshot.queryParamMap.get('code'));
 
   readonly form = this.fb.nonNullable.group({
     otp: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
@@ -56,6 +57,7 @@ export class VerifyEmailComponent {
     this.authService.resendOtp(this.email()).subscribe({
       next: (response) => {
         this.resending.set(false);
+        this.devCode.set(response.devOtp);
         this.notice.set(response.message);
       },
       error: (err) => {

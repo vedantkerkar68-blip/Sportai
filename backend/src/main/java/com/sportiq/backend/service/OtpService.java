@@ -55,6 +55,10 @@ public class OtpService {
         return properties.resendCooldownSeconds();
     }
 
+    public boolean exposeCode() {
+        return properties.exposeCode();
+    }
+
     public Instant expiresAt() {
         return Instant.now().plusSeconds(properties.ttlSeconds());
     }

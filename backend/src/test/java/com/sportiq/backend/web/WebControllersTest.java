@@ -80,7 +80,7 @@ class WebControllersTest {
     @Test
     void registerReturnsCreatedWithPendingAccount() throws Exception {
         when(authService.register(any(RegisterRequest.class)))
-                .thenReturn(new RegisterResponse(1L, "a@b.dev", "Coach", false));
+                .thenReturn(new RegisterResponse(1L, "a@b.dev", "Coach", false, null));
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -125,7 +125,7 @@ class WebControllersTest {
     @Test
     void resendOtpSendsFreshCode() throws Exception {
         when(authService.resendOtp("a@b.dev"))
-                .thenReturn(new com.sportiq.backend.web.dto.ResendOtpResponse("A new verification code has been sent."));
+                .thenReturn(new com.sportiq.backend.web.dto.ResendOtpResponse("A new verification code has been sent.", null));
 
         mockMvc.perform(post("/api/auth/resend-otp")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -3,4 +3,5 @@ export interface RegisterResponse {
   email: string;
   fullName: string;
   verified: boolean;
+  devOtp: string | null;
 }

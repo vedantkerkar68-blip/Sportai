@@ -35,7 +35,9 @@ export class RegisterComponent {
     const { fullName, email, password } = this.form.getRawValue();
     this.authService.register(fullName, email, password).subscribe({
       next: (response) => this.router.navigate(['/verify-email'], {
-        queryParams: { email: response.email },
+        queryParams: response.devOtp
+          ? { email: response.email, code: response.devOtp }
+          : { email: response.email },
       }),
       error: (err) => {
         this.submitting.set(false);
@@ -48,6 +50,10 @@ export class RegisterComponent {
     const status = (err as { status?: number })?.status;
     if (status === 409) {
       return 'An account with this email already exists.';
+    }
+    const body = (err as { error?: { message?: string } })?.error;
+    if (body?.message) {
+      return body.message;
     }
     return 'Something went wrong. Please try again.';
   }

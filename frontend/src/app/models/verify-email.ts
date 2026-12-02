@@ -6,4 +6,5 @@ export interface VerifyEmailResponse {
 
 export interface ResendOtpResponse {
   message: string;
+  devOtp: string | null;
 }

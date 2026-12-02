@@ -3,7 +3,7 @@ package com.sportiq.backend.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "sportiq.otp")
-public record OtpProperties(int length, long ttlSeconds, int resendCooldownSeconds) {
+public record OtpProperties(int length, long ttlSeconds, int resendCooldownSeconds, boolean exposeCode) {
 
     public OtpProperties {
         if (length <= 0) {

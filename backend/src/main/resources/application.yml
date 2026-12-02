@@ -49,6 +49,10 @@ sportiq:
     length: 6
     ttl-seconds: 600
     resend-cooldown-seconds: 30
+    # Local-demo fallback: if the verification email cannot be delivered (e.g.
+    # no valid SMTP credentials), return the code in the API response so the
+    # registration flow can still be completed. Set to false in production.
+    expose-code: true
   media:
     temp-dir: uploads
     temp-max-age-hours: 1

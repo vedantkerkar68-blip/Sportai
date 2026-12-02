@@ -7,6 +7,12 @@
   @if (notice(); as message) {
     <p class="form-notice">{{ message }}</p>
   }
+  @if (devCode(); as code) {
+    <p class="form-notice">
+      Email delivery is unavailable right now, so here is your code:
+      <strong>{{ code }}</strong>
+    </p>
+  }
   @if (error(); as message) {
     <p class="form-error">{{ message }}</p>
   }

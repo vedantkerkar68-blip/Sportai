@@ -1,4 +1,8 @@
 package com.sportiq.backend.web.dto;
 
-public record ResendOtpResponse(String message) {
+/**
+ * @param devOtp only populated in local-demo mode when the verification email
+ *               could not be delivered
+ */
+public record ResendOtpResponse(String message, String devOtp) {
 }
