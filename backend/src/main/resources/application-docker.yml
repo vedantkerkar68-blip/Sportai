@@ -4,3 +4,6 @@ spring:
   ai:
     ollama:
       base-url: http://ollama:11434
+  mail:
+    host: mailhog
+    port: 1025

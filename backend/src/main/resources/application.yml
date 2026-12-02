@@ -17,19 +17,27 @@ spring:
     ollama:
       base-url: http://localhost:11434
   mail:
-    # TODO: replace the placeholders below with real SMTP credentials
-    # (e.g., a Gmail address + its app password) to enable OTP emails.
-    host: smtp.gmail.com
-    port: 587
-    username: sportiq.ai@gmail.com
-    password: ***REMOVED***
-    from: sportiq.ai@gmail.com
+    # Local development delivers OTP emails to MailHog (the docker-compose
+    # "mailhog" service). Open http://localhost:8025 to read them - no SMTP
+    # credentials or internet access are required.
+    #
+    # To send real Gmail instead, set these environment variables (or edit):
+    #   SPORTIQ_MAIL_HOST=smtp.gmail.com  SPORTIQ_MAIL_PORT=587
+    #   SPORTIQ_MAIL_USERNAME=<gmail address>
+    #   SPORTIQ_MAIL_PASSWORD=<16-char Gmail app password>
+    #   SPORTIQ_MAIL_FROM=<gmail address>
+    #   SPORTIQ_MAIL_AUTH=true  SPORTIQ_MAIL_STARTTLS=true
+    host: ${SPORTIQ_MAIL_HOST:localhost}
+    port: ${SPORTIQ_MAIL_PORT:1025}
+    username: ${SPORTIQ_MAIL_USERNAME:}
+    password: ${SPORTIQ_MAIL_PASSWORD:}
+    from: ${SPORTIQ_MAIL_FROM:noreply@sportiq.local}
     properties:
       mail:
         smtp:
-          auth: true
+          auth: ${SPORTIQ_MAIL_AUTH:false}
           starttls:
-            enable: true
+            enable: ${SPORTIQ_MAIL_STARTTLS:false}
 
 server:
   port: 8080
@@ -49,10 +57,10 @@ sportiq:
     length: 6
     ttl-seconds: 600
     resend-cooldown-seconds: 30
-    # Local-demo fallback: if the verification email cannot be delivered (e.g.
-    # no valid SMTP credentials), return the code in the API response so the
-    # registration flow can still be completed. Set to false in production.
-    expose-code: true
+    # Emergency fallback only: when true AND the email cannot be delivered,
+    # the code is returned in the API response and shown on the verify page.
+    # Kept off so the OTP is delivered by email (MailHog locally).
+    expose-code: false
   media:
     temp-dir: uploads
     temp-max-age-hours: 1
